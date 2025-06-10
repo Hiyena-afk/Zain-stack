@@ -4,9 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { Code, LogOut } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import RatingBadge from "./rating-badge";
+import type { User } from "@shared/schema";
 
 export default function Navbar() {
-  const { user } = useAuth();
+  const { user } = useAuth() as { user: User | null };
   const [location] = useLocation();
 
   const handleLogout = () => {
@@ -72,15 +73,15 @@ export default function Navbar() {
           {user && (
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
-                <RatingBadge rating={1847} />
+                <RatingBadge rating={user.rating || 1200} />
                 <span className="text-sm font-medium text-gray-700">
-                  {user.handle || user.claims?.email?.split('@')[0] || "User"}
+                  {user.handle || user.email?.split('@')[0] || "User"}
                 </span>
-                <span className="text-sm text-gray-500">1847</span>
+                <span className="text-sm text-gray-500">{user.rating || 1200}</span>
               </div>
               <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-medium">
-                  {(user.handle || user.claims?.email)?.charAt(0).toUpperCase() || "U"}
+                  {(user.handle || user.email)?.charAt(0).toUpperCase() || "U"}
                 </span>
               </div>
               <Button

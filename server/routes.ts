@@ -181,15 +181,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const submission = await storage.createSubmission(submissionData);
       
-      // Mock code execution result
+      // Mock code execution result with scoring based on time and correctness
+      const isAccepted = Math.random() > 0.3;
+      const executionTime = Math.floor(Math.random() * 1000) + 100;
+      const basePoints = req.body.points || 100;
+      
+      // Calculate score: full points if accepted, with time penalty
+      let score = 0;
+      if (isAccepted) {
+        const timePenalty = Math.max(0, (executionTime - 100) / 1000); // Penalty for slower solutions
+        score = Math.max(1, Math.round(basePoints * (1 - timePenalty * 0.1)));
+      }
+      
       const mockResult = {
-        status: Math.random() > 0.3 ? 'accepted' : 'wrong_answer',
-        executionTime: Math.floor(Math.random() * 1000) + 100,
+        status: isAccepted ? 'accepted' : 'wrong_answer',
+        executionTime,
         memoryUsed: Math.floor(Math.random() * 50000) + 10000,
-        score: Math.random() > 0.3 ? req.body.points || 100 : 0
+        score
       };
       
       const updatedSubmission = await storage.updateSubmission(submission.id, mockResult);
+      
+      // Update user's problems solved count if accepted
+      if (isAccepted) {
+        await storage.updateUserProfile(userId, {});
+      }
+      
       res.json(updatedSubmission);
     } catch (error) {
       if (error instanceof z.ZodError) {
