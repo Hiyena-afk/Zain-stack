@@ -258,6 +258,127 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Codeforces API integration routes
+  app.get('/api/codeforces/problems', async (req, res) => {
+    try {
+      const response = await fetch('https://codeforces.com/api/problemset.problems');
+      const data = await response.json();
+      
+      if (data.status !== 'OK') {
+        return res.status(500).json({ message: "Failed to fetch problems from Codeforces" });
+      }
+
+      // Return recent problems with ratings
+      const problems = data.result.problems
+        .filter((p: any) => p.rating && p.rating >= 800 && p.rating <= 2000)
+        .slice(0, 50)
+        .map((p: any) => ({
+          contestId: p.contestId,
+          index: p.index,
+          name: p.name,
+          rating: p.rating,
+          tags: p.tags || []
+        }));
+      
+      res.json({ problems });
+    } catch (error) {
+      console.error("Error fetching Codeforces problems:", error);
+      res.status(500).json({ message: "Failed to fetch problems" });
+    }
+  });
+
+  app.get('/api/codeforces/problem/:contestId/:index', async (req, res) => {
+    try {
+      const { contestId, index } = req.params;
+      
+      // Fetch problem details from Codeforces
+      const response = await fetch(`https://codeforces.com/api/contest.standings?contestId=${contestId}&from=1&count=1&showUnofficial=false`);
+      const data = await response.json();
+      
+      if (data.status !== 'OK') {
+        return res.status(500).json({ message: "Failed to fetch problem details" });
+      }
+
+      const problem = data.result.problems?.find((p: any) => p.index === index);
+      if (!problem) {
+        return res.status(404).json({ message: "Problem not found" });
+      }
+
+      // Fetch additional problem statement (this would need HTML parsing in a real implementation)
+      const problemDetails = {
+        contestId: Number(contestId),
+        index,
+        name: problem.name,
+        statement: `Problem ${index}: ${problem.name}\n\nThis is a competitive programming problem from Codeforces contest ${contestId}.`,
+        inputSpecification: "Input specification will be loaded from Codeforces.",
+        outputSpecification: "Output specification will be loaded from Codeforces.",
+        sampleTests: [
+          {
+            input: "Sample input will be loaded",
+            output: "Sample output will be loaded"
+          }
+        ],
+        timeLimit: 2000,
+        memoryLimit: 256,
+        rating: problem.rating || 1000,
+        tags: problem.tags || []
+      };
+      
+      res.json(problemDetails);
+    } catch (error) {
+      console.error("Error fetching problem details:", error);
+      res.status(500).json({ message: "Failed to fetch problem details" });
+    }
+  });
+
+  app.post('/api/contests/:contestId/import-problem', isAuthenticated, async (req: any, res) => {
+    try {
+      const { contestId } = req.params;
+      const { codeforcesContestId, problemIndex, points = 100 } = req.body;
+      
+      // Fetch problem from Codeforces
+      const response = await fetch(`https://codeforces.com/api/contest.standings?contestId=${codeforcesContestId}&from=1&count=1&showUnofficial=false`);
+      const data = await response.json();
+      
+      if (data.status !== 'OK') {
+        return res.status(500).json({ message: "Failed to fetch problem from Codeforces" });
+      }
+
+      const cfProblem = data.result.problems?.find((p: any) => p.index === problemIndex);
+      if (!cfProblem) {
+        return res.status(404).json({ message: "Problem not found on Codeforces" });
+      }
+
+      // Get current problem count for order
+      const existingProblems = await storage.getContestProblems(Number(contestId));
+      const orderIndex = existingProblems.length;
+
+      // Create problem in our database
+      const problemData = {
+        contestId: Number(contestId),
+        title: cfProblem.name,
+        statement: `Problem ${problemIndex}: ${cfProblem.name}\n\nImported from Codeforces contest ${codeforcesContestId}.\n\nThis is a competitive programming problem with rating ${cfProblem.rating || 'unrated'}.`,
+        inputFormat: "Input format will be available during contest.",
+        outputFormat: "Output format will be available during contest.",
+        constraints: `Time limit: 2 seconds\nMemory limit: 256 MB`,
+        sampleInput: "Sample input will be provided",
+        sampleOutput: "Sample output will be provided",
+        points,
+        difficulty: cfProblem.rating >= 1600 ? 'hard' : cfProblem.rating >= 1200 ? 'medium' : 'easy',
+        codeforcesId: `${codeforcesContestId}${problemIndex}`,
+        orderIndex,
+        timeLimit: 2000,
+        memoryLimit: 256
+      };
+
+      const problem = await storage.createProblem(problemData);
+      res.json(problem);
+    } catch (error) {
+      console.error("Error importing problem:", error);
+      res.status(500).json({ message: "Failed to import problem" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -7,9 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
-import { Plus, X } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Plus, X, Download } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import ProblemImportModal from "./problem-import-modal";
 import type { InsertContest, InsertProblem } from "@shared/schema";
 
 interface ContestCreationModalProps {
@@ -40,6 +42,8 @@ export default function ContestCreationModal({ open, onOpenChange }: ContestCrea
   const [startDate, setStartDate] = useState("");
   const [duration, setDuration] = useState("120");
   const [isPublic, setIsPublic] = useState(true);
+  const [createdContestId, setCreatedContestId] = useState<number | null>(null);
+  const [showImportModal, setShowImportModal] = useState(false);
   
   // Problems form state
   const [problems, setProblems] = useState<ProblemFormData[]>([{
@@ -56,17 +60,9 @@ export default function ContestCreationModal({ open, onOpenChange }: ContestCrea
   }]);
 
   const createContestMutation = useMutation({
-    mutationFn: async (contestData: InsertContest & { problems: Omit<InsertProblem, 'contestId'>[] }) => {
+    mutationFn: async (contestData: { contest: InsertContest; problems: ProblemFormData[] }) => {
       // Create contest
-      const contestResponse = await apiRequest("POST", "/api/contests", {
-        title: contestData.title,
-        description: contestData.description,
-        startTime: contestData.startTime,
-        endTime: contestData.endTime,
-        duration: contestData.duration,
-        isPublic: contestData.isPublic,
-      });
-      
+      const contestResponse = await apiRequest("POST", "/api/contests", contestData.contest);
       const contest = await contestResponse.json();
       
       // Create problems
@@ -80,12 +76,13 @@ export default function ContestCreationModal({ open, onOpenChange }: ContestCrea
       
       return contest;
     },
-    onSuccess: () => {
+    onSuccess: (contest) => {
       toast({
         title: "Success",
         description: "Contest created successfully!",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/contests"] });
+      setCreatedContestId(contest.id);
       resetForm();
       onOpenChange(false);
     },
@@ -169,13 +166,14 @@ export default function ContestCreationModal({ open, onOpenChange }: ContestCrea
     }
 
     createContestMutation.mutate({
-      title,
-      description,
-      startTime: startTime.toISOString(),
-      endTime: endTime.toISOString(),
-      duration: parseInt(duration),
-      isPublic,
-      creatorId: "", // This will be set by the server
+      contest: {
+        title,
+        description,
+        startTime: startTime,
+        endTime: endTime,
+        duration: parseInt(duration),
+        isPublic,
+      },
       problems: validProblems
     });
   };

@@ -82,11 +82,12 @@ export default function Dashboard() {
                   <Button
                     variant="outline"
                     className="h-20 flex-col space-y-2 border-dashed hover:bg-green-50 hover:border-secondary"
+                    onClick={() => window.open('/api/codeforces/problems', '_blank')}
                   >
                     <Upload className="h-8 w-8 text-gray-400" />
                     <div className="text-center">
-                      <div className="font-medium">Browse Problems</div>
-                      <div className="text-sm text-gray-500">Practice problems</div>
+                      <div className="font-medium">Import from Codeforces</div>
+                      <div className="text-sm text-gray-500">Browse and import problems</div>
                     </div>
                   </Button>
                 </div>
