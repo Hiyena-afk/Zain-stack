@@ -85,8 +85,8 @@ export default function Dashboard() {
                   >
                     <Upload className="h-8 w-8 text-gray-400" />
                     <div className="text-center">
-                      <div className="font-medium">Import Problems</div>
-                      <div className="text-sm text-gray-500">From Codeforces</div>
+                      <div className="font-medium">Browse Problems</div>
+                      <div className="text-sm text-gray-500">Practice problems</div>
                     </div>
                   </Button>
                 </div>
@@ -224,8 +224,8 @@ export default function Dashboard() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="font-semibold text-red-600">{user.rating}</div>
-                          <RatingBadge rating={user.rating} className="text-xs" />
+                          <div className="font-semibold text-red-600">{user.rating || 1200}</div>
+                          <RatingBadge rating={user.rating || 1200} className="text-xs" />
                         </div>
                       </div>
                     ))}
@@ -280,24 +280,28 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            {/* Integrations */}
+            {/* Platform Stats */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Integrations</CardTitle>
+                <CardTitle className="text-lg">Platform Stats</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                  <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
                     <div className="flex items-center space-x-3">
-                      <Activity className="h-5 w-5 text-green-600" />
+                      <Activity className="h-5 w-5 text-blue-600" />
                       <div>
-                        <div className="font-medium text-gray-900">Codeforces</div>
-                        <div className="text-xs text-gray-500">Connected</div>
+                        <div className="font-medium text-gray-900">Rating System</div>
+                        <div className="text-xs text-gray-500">Independent ELO-based</div>
                       </div>
                     </div>
-                    <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
-                      Connected
+                    <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">
+                      Active
                     </Badge>
+                  </div>
+                  <div className="text-sm text-gray-600 px-3">
+                    Your rating is calculated based on contest performance within our platform. 
+                    Compete in contests to improve your ranking!
                   </div>
                 </div>
               </CardContent>

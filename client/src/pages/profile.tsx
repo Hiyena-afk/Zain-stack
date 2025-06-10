@@ -156,12 +156,12 @@ export default function Profile() {
                       />
                     </div>
                     <div>
-                      <Label htmlFor="codeforces">Codeforces Handle</Label>
+                      <Label htmlFor="codeforces">Programming Experience</Label>
                       <Input
                         id="codeforces"
                         value={codeforcesHandle}
                         onChange={(e) => setCodeforcesHandle(e.target.value)}
-                        placeholder="Your Codeforces handle"
+                        placeholder="Years of experience or background"
                       />
                     </div>
                     <div className="flex space-x-2">

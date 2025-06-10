@@ -233,68 +233,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Mock Codeforces API routes
-  app.get('/api/codeforces/problems', async (req, res) => {
+  // Contest management routes
+  app.post('/api/contests/:contestId/finalize', isAuthenticated, async (req: any, res) => {
     try {
-      // Mock Codeforces problems response
-      const mockProblems = [
-        {
-          contestId: 1000,
-          index: "A",
-          name: "Extremely Round",
-          rating: 800,
-          tags: ["math", "implementation"]
-        },
-        {
-          contestId: 1000,
-          index: "B", 
-          name: "Card Constructions",
-          rating: 1200,
-          tags: ["math", "binary search"]
-        },
-        {
-          contestId: 1001,
-          index: "A",
-          name: "Matrix Game",
-          rating: 1000,
-          tags: ["games", "greedy"]
-        }
-      ];
+      const { contestId } = req.params;
+      const contest = await storage.getContestById(Number(contestId));
       
-      res.json({ problems: mockProblems });
-    } catch (error) {
-      console.error("Error fetching Codeforces problems:", error);
-      res.status(500).json({ message: "Failed to fetch problems" });
-    }
-  });
+      if (!contest) {
+        return res.status(404).json({ message: "Contest not found" });
+      }
 
-  app.get('/api/codeforces/problem/:contestId/:index', async (req, res) => {
-    try {
-      const { contestId, index } = req.params;
-      
-      // Mock problem details
-      const mockProblem = {
-        contestId: Number(contestId),
-        index,
-        name: "Sample Problem",
-        statement: "Given an array of n integers, find the sum of all elements.",
-        inputSpecification: "The first line contains integer n (1 ≤ n ≤ 10^5). The second line contains n integers.",
-        outputSpecification: "Print the sum of all elements in the array.",
-        sampleTests: [
-          {
-            input: "5\n1 2 3 4 5",
-            output: "15"
-          }
-        ],
-        timeLimit: 2000,
-        memoryLimit: 256,
-        rating: 800
-      };
-      
-      res.json(mockProblem);
+      // Only contest creator can finalize
+      if (contest.creatorId !== req.user.claims.sub) {
+        return res.status(403).json({ message: "Only contest creator can finalize contest" });
+      }
+
+      // Calculate and update ratings for all participants
+      await storage.calculateContestRatings(Number(contestId));
+
+      res.json({ message: "Contest finalized and ratings updated" });
     } catch (error) {
-      console.error("Error fetching problem details:", error);
-      res.status(500).json({ message: "Failed to fetch problem details" });
+      console.error("Error finalizing contest:", error);
+      res.status(500).json({ message: "Failed to finalize contest" });
     }
   });
 
